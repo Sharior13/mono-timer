@@ -1,0 +1,183 @@
+/* Theme: every color comes from --bg and --fg, so a new theme is two values. */
+body {
+  --bg: #000;
+  --fg: #fff;
+  --dim: color-mix(in srgb, var(--fg) 50%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 16%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--fg) 36%, var(--bg));
+
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+html { background: #000; }
+html[data-theme="light"] { background: #fff; }
+
+/* White theme: the same design with the two colors swapped. */
+html[data-theme="light"] body {
+  --bg: #fff;
+  --fg: #000;
+  --dim: color-mix(in srgb, var(--fg) 62%, var(--bg));
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+.app {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar" "stage" "dock";
+}
+
+/* Header */
+.bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 0 18px; }
+.tabs { display: flex; gap: 14px; }
+.tabs button {
+  background: none; border: 0; border-bottom: 1px solid transparent;
+  padding: 6px 0; font-size: 14px; font-weight: 500; color: var(--dim);
+  transition: color .15s, border-color .15s;
+}
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+
+.tools { display: flex; align-items: center; gap: 2px; }
+.sep { width: 1px; height: 18px; margin: 0 6px; background: var(--line-strong); }
+.win.close:hover { background: var(--fg); color: var(--bg); }
+
+/* The header drags the window; its buttons stay clickable. */
+.bar { -webkit-app-region: drag; }
+.bar button { -webkit-app-region: no-drag; }
+
+/* Hairline edge, since a frameless black window has no outline of its own. */
+.frame { position: fixed; inset: 0; border: 1px solid var(--line); pointer-events: none; z-index: 5; }
+.icon {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  background: none; border: 1px solid transparent; border-radius: 8px; color: var(--dim);
+  transition: color .15s, background .15s, border-color .15s;
+}
+.icon:hover { color: var(--fg); background: var(--line); }
+.icon[aria-pressed="true"] { color: var(--fg); border-color: var(--line-strong); }
+
+/* Display: the digits scale to fill whatever size the window is. */
+.stage { grid-area: stage; container-type: size; display: grid; place-items: center; padding: 0 18px; min-width: 0; }
+.time {
+  --w: 2.6; /* approximate width in em, set from JS */
+  font-size: min(calc(100cqw / var(--w)), 80cqh);
+  line-height: 1;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.time .dim { opacity: .3; }
+.time .ms { opacity: .4; }
+
+/* Digit-by-digit editing */
+.time .dgt { border-radius: .05em; }
+body[data-view="full"] .time .dgt { cursor: pointer; }
+body[data-view="full"] .time .dgt:hover { background: var(--line); }
+.time .sel, body[data-view="full"] .time .sel:hover {
+  opacity: 1; background: var(--fg); color: var(--bg); box-shadow: 0 0 0 .03em var(--fg);
+}
+
+body[data-state="paused"] .time { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .35; } }
+body[data-editing="true"] .time { animation: none; }
+
+/* Dock */
+.dock { grid-area: dock; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 18px 20px; }
+.presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip {
+  padding: 6px 13px; background: none; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 13px; color: var(--dim);
+  transition: color .15s, border-color .15s;
+}
+.chip:hover:not(:disabled) { color: var(--fg); border-color: var(--fg); }
+.chip:disabled { opacity: .35; }
+
+.actions { display: flex; gap: 10px; }
+.btn {
+  height: 46px; min-width: 96px; padding: 0 22px;
+  background: none; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-size: 15px; font-weight: 500;
+  transition: background .15s, color .15s, border-color .15s, opacity .15s;
+}
+.btn:hover:not(:disabled) { border-color: var(--fg); }
+.btn:disabled { opacity: .3; }
+.btn.primary { min-width: 120px; background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn.primary:hover { opacity: .85; }
+
+.laps {
+  list-style: none; margin: 0; padding: 0;
+  width: min(100%, 440px); max-height: min(30vh, 220px); overflow-y: auto;
+  font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.laps:empty { display: none; }
+.laps li { display: grid; grid-template-columns: 1fr auto auto; gap: 20px; padding: 9px 2px; border-top: 1px solid var(--line); }
+.laps li span:first-child, .laps li span:last-child { color: var(--dim); }
+.laps::-webkit-scrollbar { width: 8px; }
+.laps::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+
+.hint { margin: 0; font-size: 12px; color: var(--dim); text-align: center; }
+
+/* Mode-specific parts */
+body[data-mode="timer"] [data-only="stopwatch"],
+body[data-mode="stopwatch"] [data-only="timer"] { display: none; }
+
+/* Views */
+body[data-view="compact"] .dock,
+body[data-view="focus"] .dock,
+body[data-view="focus"] .bar { display: none; }
+body[data-view="focus"] .stage { padding: 12px 16px; }
+body:not([data-view="full"]) .stage { cursor: pointer; }
+body[data-view="focus"] .time { font-size: min(calc(100cqw / var(--w)), 100cqh); }
+
+/* Full screen icon swap, and a dimmed pin while pinning is paused */
+.fs-exit { display: none; }
+body[data-fullscreen="true"] .fs-enter { display: none; }
+body[data-fullscreen="true"] .fs-exit { display: block; }
+body[data-fullscreen="true"] #btn-pin { opacity: .45; }
+
+.float { display: none; position: fixed; top: 10px; right: 10px; gap: 2px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 6; }
+body[data-view="focus"] .float { display: flex; }
+body[data-view="focus"] .float.show,
+body[data-view="focus"] .float:focus-within { opacity: 1; pointer-events: auto; }
+
+/* Progress line along the bottom edge */
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); transition: opacity .3s; }
+.progress i { display: block; height: 100%; background: var(--fg); transform-origin: left; }
+body[data-mode="stopwatch"] .progress,
+body[data-state="idle"] .progress { opacity: 0; }
+
+/* Alarm: the whole window flips between black and white until dismissed. */
+body[data-state="done"] { animation: alarm 1.2s infinite; }
+@keyframes alarm {
+  0%, 49.99% { --bg: #fff; --fg: #000; }
+  50%, 100% { --bg: #000; --fg: #fff; }
+}
+
+/* Smaller windows */
+@media (max-width: 420px) {
+  .btn { min-width: 0; padding: 0 16px; height: 42px; }
+  .btn.primary { min-width: 0; }
+  .tabs { gap: 10px; }
+}
+@media (max-height: 420px) { .hint { display: none; } }
+@media (max-height: 340px) { .presets, .laps { display: none; } }
+@media (max-height: 240px) { .dock { padding-bottom: 10px; } .btn { height: 38px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-state="done"] { animation: none; --bg: #fff; --fg: #000; }
+  html[data-theme="light"] body[data-state="done"] { --bg: #000; --fg: #fff; }
+  body[data-state="paused"] .time { animation: none; opacity: .6; }
+  body[data-state="paused"][data-editing="true"] .time { opacity: 1; }
+  * { transition: none !important; }
+}

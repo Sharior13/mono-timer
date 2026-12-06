@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+</head>
+<body data-mode="timer" data-view="full" data-state="idle">
+  <div class="app">
+    <header class="bar">
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button role="tab" data-mode="timer" aria-selected="true">Timer</button>
+        <button role="tab" data-mode="stopwatch" aria-selected="false">Stopwatch</button>
+      </div>
+      <div class="tools">
+        <button class="icon" id="btn-pin" aria-pressed="false" title="Keep on top (P)" aria-label="Keep on top">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16v6"/><path d="M8.5 3h7l-1 6.5L17.5 13v2h-11v-2l3-3.5z"/></svg>
+        </button>
+        <button class="icon" id="btn-hide" aria-pressed="false" title="Hide buttons (H)" aria-label="Hide buttons">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.9 10.9 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1"/><path d="M6.1 6.1A17 17 0 0 0 2.5 12S6 19 12 19a10 10 0 0 0 4-.8"/></svg>
+        </button>
+        <button class="icon" id="btn-focus" title="Timer only (F)" aria-label="Show only the timer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+        </button>
+        <button class="icon" id="btn-theme" aria-pressed="false" title="White theme (B)" aria-label="Switch between black and white">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="icon win" id="btn-min" title="Minimize" aria-label="Minimize">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 12h12"/></svg>
+        </button>
+        <button class="icon win" id="btn-full" title="Full screen (F11)" aria-label="Full screen">
+          <svg class="fs-enter" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+          <svg class="fs-exit" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>
+        </button>
+        <button class="icon win close" id="btn-close" title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" id="display">
+      <div class="time" id="time" role="timer" aria-live="off">05:00</div>
+    </main>
+
+    <footer class="dock" id="dock">
+      <div class="presets" data-only="timer">
+        <button class="chip" data-min="1">1 min</button>
+        <button class="chip" data-min="5">5 min</button>
+        <button class="chip" data-min="10">10 min</button>
+        <button class="chip" data-min="15">15 min</button>
+        <button class="chip" data-min="25">25 min</button>
+        <button class="chip" data-min="45">45 min</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btn-reset">Reset</button>
+        <button class="btn" id="btn-add" data-only="timer">+1 min</button>
+        <button class="btn" id="btn-lap" data-only="stopwatch">Lap</button>
+        <button class="btn primary" id="btn-start">Start</button>
+      </div>
+      <ol class="laps" id="laps" data-only="stopwatch" aria-label="Laps"></ol>
+      <p class="hint" id="hint"></p>
+    </footer>
+  </div>
+
+  <div class="float" id="float">
+    <button class="icon" id="btn-exit" title="Show buttons (Esc)" aria-label="Show buttons">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>
+    </button>
+    <button class="icon win close" id="btn-close2" title="Close" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
