@@ -14,6 +14,7 @@
       <div class="tabs" role="tablist" aria-label="Mode">
         <button role="tab" data-mode="timer" aria-selected="true">Timer</button>
         <button role="tab" data-mode="stopwatch" aria-selected="false">Stopwatch</button>
+        <button role="tab" data-mode="clock" aria-selected="false">Clock</button>
       </div>
       <div class="tools">
         <button class="icon" id="btn-pin" aria-pressed="false" title="Keep on top (P)" aria-label="Keep on top">
@@ -43,7 +44,10 @@
     </header>
 
     <main class="stage" id="display">
-      <div class="time" id="time" role="timer" aria-live="off">05:00</div>
+      <div class="face">
+        <div class="time" id="time" role="timer" aria-live="off">05:00</div>
+        <div class="date" id="date"></div>
+      </div>
     </main>
 
     <footer class="dock" id="dock">
@@ -54,6 +58,11 @@
         <button class="chip" data-min="15">15 min</button>
         <button class="chip" data-min="25">25 min</button>
         <button class="chip" data-min="45">45 min</button>
+      </div>
+      <div class="presets" data-only="clock">
+        <button class="chip" data-opt="h24" aria-pressed="false">24-hour</button>
+        <button class="chip" data-opt="seconds" aria-pressed="true">Seconds</button>
+        <button class="chip" data-opt="date" aria-pressed="true">Date</button>
       </div>
       <div class="actions">
         <button class="btn" id="btn-reset">Reset</button>

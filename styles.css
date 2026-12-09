@@ -38,7 +38,7 @@ button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 }
 
 /* Header */
-.bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 0 18px; }
+.bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 12px 14px 0 18px; }
 .tabs { display: flex; gap: 14px; }
 .tabs button {
   background: none; border: 0; border-bottom: 1px solid transparent;
@@ -77,7 +77,16 @@ button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: max(6px, 1.5cqh); min-width: 0; }
 .time .dim { opacity: .3; }
+.time .ampm { font-size: .28em; margin-left: .2em; letter-spacing: .04em; opacity: .5; }
+.date {
+  display: none; white-space: nowrap; color: var(--dim);
+  font-size: max(11px, min(3.6cqw, 6cqh)); font-weight: 400; letter-spacing: .02em;
+}
+body[data-mode="clock"] .date:not(.off) { display: block; }
+body[data-view="focus"][data-mode="clock"] .date:not(.off) { display: none; }
+@container (max-height: 120px) { .date { display: none !important; } }
 .time .ms { opacity: .4; }
 
 /* Digit-by-digit editing */
@@ -102,6 +111,7 @@ body[data-editing="true"] .time { animation: none; }
 }
 .chip:hover:not(:disabled) { color: var(--fg); border-color: var(--fg); }
 .chip:disabled { opacity: .35; }
+.chip[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
 
 .actions { display: flex; gap: 10px; }
 .btn {
@@ -129,8 +139,10 @@ body[data-editing="true"] .time { animation: none; }
 .hint { margin: 0; font-size: 12px; color: var(--dim); text-align: center; }
 
 /* Mode-specific parts */
-body[data-mode="timer"] [data-only="stopwatch"],
-body[data-mode="stopwatch"] [data-only="timer"] { display: none; }
+body:not([data-mode="timer"]) [data-only="timer"],
+body:not([data-mode="stopwatch"]) [data-only="stopwatch"],
+body:not([data-mode="clock"]) [data-only="clock"],
+body[data-mode="clock"] .actions { display: none; }
 
 /* Views */
 body[data-view="compact"] .dock,
@@ -138,6 +150,7 @@ body[data-view="focus"] .dock,
 body[data-view="focus"] .bar { display: none; }
 body[data-view="focus"] .stage { padding: 12px 16px; }
 body:not([data-view="full"]) .stage { cursor: pointer; }
+body[data-mode="clock"] .stage { cursor: default; }
 body[data-view="focus"] .time { font-size: min(calc(100cqw / var(--w)), 100cqh); }
 
 /* Full screen icon swap, and a dimmed pin while pinning is paused */
@@ -155,6 +168,7 @@ body[data-view="focus"] .float:focus-within { opacity: 1; pointer-events: auto; 
 .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); transition: opacity .3s; }
 .progress i { display: block; height: 100%; background: var(--fg); transform-origin: left; }
 body[data-mode="stopwatch"] .progress,
+body[data-mode="clock"] .progress,
 body[data-state="idle"] .progress { opacity: 0; }
 
 /* Alarm: the whole window flips between black and white until dismissed. */

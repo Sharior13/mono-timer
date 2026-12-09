@@ -7,7 +7,9 @@ const el = {
   display: $('#display'), dock: $('#dock'), laps: $('#laps'),
   start: $('#btn-start'), reset: $('#btn-reset'), add: $('#btn-add'), lap: $('#btn-lap'),
   theme: $('#btn-theme'), pin: $('#btn-pin'), hide: $('#btn-hide'), focus: $('#btn-focus'), exit: $('#btn-exit'), float: $('#float'),
-  presets: document.querySelectorAll('.chip'),
+  presets: document.querySelectorAll('.chip[data-min]'),
+  opts: document.querySelectorAll('.chip[data-opt]'),
+  date: $('#date'),
   tabs: document.querySelectorAll('.tabs button'),
 };
 
@@ -16,7 +18,7 @@ const pad = (n) => String(n).padStart(2, '0');
 
 /* ---------- State ---------- */
 
-let mode = 'timer';       // 'timer' | 'stopwatch'
+let mode = 'timer';       // 'timer' | 'stopwatch' | 'clock'
 let view = 'full';        // 'full' | 'compact' (buttons hidden) | 'focus' (timer only)
 let lastView = 'full';    // where the exit button in focus view returns to
 let pinned = false;
@@ -24,13 +26,17 @@ let isFullscreen = false;
 let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 
 const t = { duration: 300000, remaining: 300000, running: false, endAt: 0, done: false, buffer: '', edit: null };
+// Clock options. The 12 or 24 hour default follows the system locale.
+const clock = { h24: false, seconds: true, date: true };
+try { clock.h24 = !new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12; } catch {}
+
 const sw = { elapsed: 0, running: false, startAt: 0, lastLap: 0, laps: [] };
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
 }
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ mode, view, pinned, theme, duration: t.duration })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ mode, view, pinned, theme, clock, duration: t.duration })); } catch {}
 }
 
 /* ---------- Alarm ---------- */
@@ -268,7 +274,8 @@ function renderLaps() {
 
 function toggle() {
   if (t.done) return dismissAlarm();
-  if (mode === 'timer') toggleTimer(); else toggleStopwatch();
+  if (mode === 'timer') toggleTimer();
+  else if (mode === 'stopwatch') toggleStopwatch();
   update();
 }
 
@@ -279,7 +286,7 @@ function reset() {
     t.buffer = '';
     t.edit = null;
     t.remaining = t.duration;
-  } else {
+  } else if (mode === 'stopwatch') {
     sw.elapsed = 0;
     sw.running = false;
     sw.lastLap = 0;
@@ -338,13 +345,17 @@ const controlsHidden = () => getComputedStyle(el.dock).display === 'none';
 /* ---------- Rendering ---------- */
 
 let ticker = null;
+let tickerMs = 0;
 let lastTime = '';
 let lastControls = '';
 
 function ensureTicker() {
-  const needed = t.running || sw.running;
-  if (needed && !ticker) ticker = setInterval(tick, 33);
-  else if (!needed && ticker) { clearInterval(ticker); ticker = null; }
+  // Fast while something is counting, slow when only the clock is showing, off otherwise.
+  const ms = t.running || sw.running ? 33 : mode === 'clock' ? 250 : 0;
+  if (ms === tickerMs) return;
+  clearInterval(ticker);
+  ticker = ms ? setInterval(tick, ms) : null;
+  tickerMs = ms;
 }
 
 function tick() {
@@ -391,21 +402,52 @@ function setTime(html, plain, w) {
   lastTime = key;
   el.time.innerHTML = html;
   el.time.style.setProperty('--w', w.toFixed(2));
-  document.title = `${plain} - ${mode === 'timer' ? 'Timer' : 'Stopwatch'}`;
+  document.title = `${plain} - ${{ timer: 'Timer', stopwatch: 'Stopwatch', clock: 'Clock' }[mode]}`;
 }
 
 function currentState() {
   if (t.done) return 'done';
   if (mode === 'timer') return t.running ? 'running' : t.remaining < t.duration ? 'paused' : 'idle';
+  if (mode === 'clock') return 'idle';
   return sw.running ? 'running' : sw.elapsed > 0 ? 'paused' : 'idle';
 }
 
 function hintFor(state) {
   if (state === 'done') return "Time's up. Press Space to dismiss.";
+  if (mode === 'clock') return 'Shows the time on this computer. T opens the timer, S the stopwatch.';
   if (mode === 'stopwatch') return 'Space starts and pauses. L records a lap.';
   if (state === 'running') return 'Space pauses. R resets.';
   if (t.edit) return 'Type to replace a digit. Arrows move. Esc cancels.';
   return 'Click a digit or type numbers to set the time. Space starts.';
+}
+
+function renderClock() {
+  const d = new Date();
+  let h = d.getHours();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  if (!clock.h24) h = h % 12 || 12;
+  const hh = clock.h24 ? pad(h) : String(h);
+  const main = `${hh}:${pad(d.getMinutes())}`;
+  const sec = `:${pad(d.getSeconds())}`;
+
+  let html = main;
+  let plain = main;
+  if (clock.seconds) { html += `<span class="ms">${sec}</span>`; plain += sec; }
+  if (!clock.h24) { html += `<span class="ampm">${ampm}</span>`; plain += ` ${ampm}`; }
+
+  // Size from a fixed two-digit template so the digits don't jump at 9:59 to 10:00.
+  const w = widthEm(clock.seconds ? '00:00:00' : '00:00') + (clock.h24 ? 0 : 0.75);
+  setTime(html, plain, w);
+
+  if (clock.date) {
+    const text = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    if (el.date.textContent !== text) el.date.textContent = text;
+  }
+}
+
+function syncClock() {
+  el.opts.forEach((b) => b.setAttribute('aria-pressed', String(clock[b.dataset.opt])));
+  el.date.classList.toggle('off', !clock.date);
 }
 
 function render() {
@@ -436,6 +478,8 @@ function render() {
       const text = withHours(pad(h) + pad(Math.floor((sec % 3600) / 60)) + pad(sec % 60), showHours ? 0 : 2);
       setTime(markup(text, { first: showHours ? 0 : 2, editable }), text, widthEm(text));
     }
+  } else if (mode === 'clock') {
+    renderClock();
   } else {
     const { main, cs } = fmtStopwatch(swElapsed(now));
     setTime(`${main}<span class="ms">.${cs}</span>`, `${main}.${cs}`, widthEm(main, 2, 1));
@@ -476,6 +520,12 @@ el.reset.addEventListener('click', reset);
 el.add.addEventListener('click', addMinute);
 el.lap.addEventListener('click', lap);
 el.presets.forEach((b) => b.addEventListener('click', () => usePreset(Number(b.dataset.min))));
+el.opts.forEach((b) => b.addEventListener('click', () => {
+  clock[b.dataset.opt] = !clock[b.dataset.opt];
+  syncClock();
+  save();
+  update();
+}));
 el.theme.addEventListener('click', () => setTheme(theme === 'light' ? 'dark' : 'light'));
 el.pin.addEventListener('click', () => setPinned(!pinned));
 el.hide.addEventListener('click', () => setView(view === 'compact' ? 'full' : 'compact'));
@@ -564,6 +614,7 @@ window.addEventListener('keydown', (e) => {
       case 'l': lap(); break;
       case 't': setMode('timer'); break;
       case 's': setMode('stopwatch'); break;
+      case 'c': setMode('clock'); break;
       case 'h': setView(view === 'compact' ? 'full' : 'compact'); break;
       case 'f': setView(view === 'focus' ? lastView : 'focus'); break;
       case 'p': setPinned(!pinned); break;
@@ -583,9 +634,13 @@ window.addEventListener('keyup', (e) => { if (e.key === ' ') e.preventDefault();
     t.duration = saved.duration;
     t.remaining = saved.duration;
   }
+  for (const key of Object.keys(clock)) {
+    if (typeof saved.clock?.[key] === 'boolean') clock[key] = saved.clock[key];
+  }
+  syncClock();
   renderLaps();
   setTheme(theme);
-  setMode(saved.mode === 'stopwatch' ? 'stopwatch' : 'timer');
+  setMode(['timer', 'stopwatch', 'clock'].includes(saved.mode) ? saved.mode : 'timer');
   if (saved.view === 'compact' || saved.view === 'focus') setView(saved.view);
   if (saved.pinned) setPinned(true);
 })();

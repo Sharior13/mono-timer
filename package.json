@@ -1,12 +1,12 @@
 {
   "name": "mono-timer",
   "version": "1.0.0",
-  "description": "A black and white timer and stopwatch",
+  "description": "A black and white timer, stopwatch and clock",
   "main": "main.js",
   "scripts": {
     "start": "electron ."
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^33.0.0"
   }
 }
